@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>For You</title>
+  <title>For You ✨</title>
   <style>
     * {
       box-sizing: border-box;
@@ -15,9 +15,10 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at center, #24091d 0%, #0d030b 65%, #050104 100%);
+      background: radial-gradient(circle at 50% 45%, #3b1045 0%, #1f082b 55%, #11041a 100%);
       font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     #scene {
@@ -32,40 +33,53 @@
       position: absolute;
       inset: 0;
       transform-style: preserve-3d;
-      transition: transform 0.15s ease-out;
+      transition: transform 0.12s ease-out;
     }
 
     .floating-text {
       position: absolute;
       white-space: nowrap;
-      font-weight: 700;
-      letter-spacing: 1px;
-      color: #ff9de2;
-      text-shadow:
-        0 0 6px rgba(255, 110, 210, 0.95),
-        0 0 16px rgba(255, 65, 185, 0.85),
-        0 0 32px rgba(215, 30, 145, 0.65);
+      font-weight: 800;
+      letter-spacing: 1.2px;
       will-change: transform, opacity;
       pointer-events: none;
     }
 
     .particle {
       position: absolute;
-      border-radius: 50%;
-      background: rgba(255, 140, 220, 0.7);
-      box-shadow: 0 0 10px rgba(255, 90, 200, 0.9);
       pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .burst {
+      position: fixed;
+      font-size: 20px;
+      pointer-events: none;
+      animation: popFloat 0.95s ease-out forwards;
+      z-index: 20;
+    }
+
+    @keyframes popFloat {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.5) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.35) rotate(var(--rot));
+      }
     }
 
     .hint {
       position: fixed;
-      bottom: 14px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      color: rgba(255, 190, 235, 0.55);
+      color: rgba(255, 225, 245, 0.72);
       font-size: 12px;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.6px;
       pointer-events: none;
+      text-align: center;
     }
   </style>
 </head>
@@ -73,42 +87,62 @@
   <div id="scene">
     <div id="world"></div>
   </div>
-  <div class="hint">Drag or tilt to look around</div>
+  <div class="hint">Drag to look around • Tap anywhere for hearts ✨</div>
 
   <script>
     // Customize these messages and names:
     const PHRASES = [
-      "I love you",
-      "Always here for you",
-      "So happy to meet you",
-      "Forever & Always",
-      "You mean everything to me",
-      "My favorite person"
+      "I love you! 💖",
+      "Always here for you... ✨",
+      "So happy to meet you!",
+      "Forever & Always 💕",
+      "You're my sunshine ☀️",
+      "My favorite person 🥰"
+    ];
+
+    // Vibrant, perky neon candy palette
+    const COLORS = [
+      { text: "#ff7ce5", glow: "rgba(255, 95, 215, 0.9)" },   // Bubblegum Pink
+      { text: "#ff9e7d", glow: "rgba(255, 130, 85, 0.9)" },   // Warm Coral
+      { text: "#ffe66d", glow: "rgba(255, 215, 70, 0.85)" },  // Sunny Gold
+      { text: "#7afcff", glow: "rgba(90, 240, 255, 0.85)" },  // Electric Aqua
+      { text: "#c792ff", glow: "rgba(185, 115, 255, 0.9)" }   // Bright Lavender
     ];
 
     const ITEM_COUNT = 55;
-    const PARTICLE_COUNT = 35;
+    const PARTICLE_COUNT = 42;
     const world = document.getElementById("world");
     const items = [];
+    const particles = [];
 
     function randomBetween(min, max) {
       return Math.random() * (max - min) + min;
     }
 
-    // Create floating text elements
+    // Create upbeat floating text elements
     for (let i = 0; i < ITEM_COUNT; i++) {
       const el = document.createElement("div");
       el.className = "floating-text";
       el.textContent = PHRASES[i % PHRASES.length];
 
+      const palette = COLORS[i % COLORS.length];
+      el.style.color = palette.text;
+      el.style.textShadow = `
+        0 0 8px ${palette.glow},
+        0 0 20px ${palette.glow},
+        0 0 36px rgba(255, 110, 200, 0.5)
+      `;
+
       const item = {
         el,
-        x: randomBetween(-45, 115),   // % across screen
-        y: randomBetween(-10, 110),   // % down screen
-        z: randomBetween(-550, 280),  // 3D depth
-        speedY: randomBetween(0.03, 0.11),
-        driftX: randomBetween(-0.02, 0.02),
-        size: randomBetween(14, 34)
+        x: randomBetween(-35, 110),
+        y: randomBetween(-10, 110),
+        z: randomBetween(-520, 280),
+        speedY: randomBetween(0.08, 0.20),      // Faster, lively upward float
+        swaySpeed: randomBetween(0.02, 0.05),   // Playful side-to-side wiggle
+        swayAmount: randomBetween(1.5, 4.5),
+        phase: randomBetween(0, Math.PI * 2),
+        size: randomBetween(16, 36)
       };
 
       el.style.fontSize = `${item.size}px`;
@@ -116,17 +150,28 @@
       items.push(item);
     }
 
-    // Create ambient glowing particles
+    // Create floating mini hearts and sparkles
+    const SYMBOLS = ["♥", "✦", "•", "♡", "★"];
     for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const dot = document.createElement("div");
-      dot.className = "particle";
-      const size = randomBetween(2, 6);
-      dot.style.width = `${size}px`;
-      dot.style.height = `${size}px`;
-      dot.style.left = `${randomBetween(0, 100)}vw`;
-      dot.style.top = `${randomBetween(0, 100)}vh`;
-      dot.style.opacity = randomBetween(0.25, 0.85);
-      world.appendChild(dot);
+      const pEl = document.createElement("div");
+      pEl.className = "particle";
+      const palette = COLORS[i % COLORS.length];
+      pEl.textContent = SYMBOLS[i % SYMBOLS.length];
+      pEl.style.color = palette.text;
+      pEl.style.textShadow = `0 0 10px ${palette.glow}`;
+      pEl.style.fontSize = `${randomBetween(10, 20)}px`;
+
+      const p = {
+        el: pEl,
+        x: randomBetween(0, 100),
+        y: randomBetween(0, 100),
+        z: randomBetween(-400, 220),
+        speedY: randomBetween(0.06, 0.16),
+        phase: randomBetween(0, Math.PI * 2)
+      };
+
+      world.appendChild(pEl);
+      particles.push(p);
     }
 
     // Interactive tilt via mouse or touch
@@ -136,8 +181,8 @@
     function updateTilt(clientX, clientY) {
       const normX = (clientX / window.innerWidth) - 0.5;
       const normY = (clientY / window.innerHeight) - 0.5;
-      targetRotY = normX * 24;
-      targetRotX = -normY * 24;
+      targetRotY = normX * 28;
+      targetRotX = -normY * 28;
     }
 
     window.addEventListener("mousemove", (e) => updateTilt(e.clientX, e.clientY));
@@ -145,28 +190,63 @@
       if (e.touches[0]) updateTilt(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
+    // Tap/click burst of hearts and sparkles
+    const BURST_ICONS = ["💖", "✨", "💕", "🌸", "💛", "💫"];
+    function spawnBurst(x, y) {
+      for (let i = 0; i < 8; i++) {
+        const b = document.createElement("div");
+        b.className = "burst";
+        b.textContent = BURST_ICONS[Math.floor(Math.random() * BURST_ICONS.length)];
+        b.style.left = `${x}px`;
+        b.style.top = `${y}px`;
+        b.style.setProperty("--dx", `${randomBetween(-90, 90)}px`);
+        b.style.setProperty("--dy", `${randomBetween(-120, -30)}px`);
+        b.style.setProperty("--rot", `${randomBetween(-45, 45)}deg`);
+        document.body.appendChild(b);
+        setTimeout(() => b.remove(), 950);
+      }
+    }
+
+    window.addEventListener("click", (e) => spawnBurst(e.clientX, e.clientY));
+
     // Animation loop
+    let tick = 0;
     function animate() {
+      tick += 1;
       world.style.transform = `rotateX(${targetRotX}deg) rotateY(${targetRotY}deg)`;
 
       for (const item of items) {
         item.y -= item.speedY;
-        item.x += item.driftX;
+        const swayX = Math.sin(tick * item.swaySpeed + item.phase) * item.swayAmount;
+        const bounceScale = 1 + Math.sin(tick * 0.06 + item.phase) * 0.06;
 
         if (item.y < -15) {
           item.y = 112;
-          item.x = randomBetween(-20, 110);
+          item.x = randomBetween(-20, 105);
         }
 
-        const depthFactor = (item.z + 550) / 830; // 0 (far) to 1 (near)
-        const opacity = Math.max(0.18, Math.min(1, depthFactor));
-        const blur = item.z < -220 ? Math.abs(item.z + 220) / 140 : 0;
+        const depthFactor = (item.z + 520) / 800;
+        const opacity = Math.max(0.25, Math.min(1, depthFactor));
+        const blur = item.z < -240 ? Math.abs(item.z + 240) / 160 : 0;
 
-        item.el.style.left = `${item.x}vw`;
+        item.el.style.left = `${item.x + swayX}vw`;
         item.el.style.top = `${item.y}vh`;
         item.el.style.opacity = opacity.toFixed(2);
         item.el.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : "none";
-        item.el.style.transform = `translate3d(0, 0, ${item.z}px)`;
+        item.el.style.transform = `translate3d(0, 0, ${item.z}px) scale(${bounceScale.toFixed(3)})`;
+      }
+
+      for (const p of particles) {
+        p.y -= p.speedY;
+        if (p.y < -10) {
+          p.y = 108;
+          p.x = randomBetween(0, 100);
+        }
+        const twinkle = 0.45 + Math.sin(tick * 0.08 + p.phase) * 0.45;
+        p.el.style.left = `${p.x}vw`;
+        p.el.style.top = `${p.y}vh`;
+        p.el.style.opacity = Math.max(0.15, twinkle).toFixed(2);
+        p.el.style.transform = `translate3d(0, 0, ${p.z}px)`;
       }
 
       requestAnimationFrame(animate);
